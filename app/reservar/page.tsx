@@ -1502,7 +1502,7 @@ function ReservarInner({ forcedTenantSlug = "" }: { forcedTenantSlug?: string })
       >
         {isSafeDemoAppointment ? (
           <div className="sticky top-0 z-50 mb-3 rounded-2xl border border-amber-300 bg-amber-100 px-4 py-3 text-center text-sm font-black text-amber-950 shadow-sm">
-            Entorno de demostración. No ingrese información personal, clínica o financiera real
+            Entorno de demostración. Usa datos de ejemplo y un correo propio al que tengas acceso. No ingreses datos clínicos, financieros ni de terceros.
           </div>
         ) : null}
         <div
@@ -2526,7 +2526,7 @@ function ReservarInner({ forcedTenantSlug = "" }: { forcedTenantSlug?: string })
                     <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-amber-950">
                       <p className="font-black">Reserva demostrativa persistida</p>
                       <p className="mt-1">
-                        No se realizarán pagos, no se emitirán documentos tributarios y no se enviarán comunicaciones externas.
+                        No se realizarán pagos ni se emitirán documentos tributarios reales. La confirmación de la reserva puede llegar al correo que indiques.
                       </p>
                     </div>
                   ) : legalLoading ? <p className="text-muted-foreground">Cargando información legal del prestador…</p> : legalBundle?.identity.complete ? (
@@ -2775,7 +2775,7 @@ function ReservarInner({ forcedTenantSlug = "" }: { forcedTenantSlug?: string })
 
               <div className="mt-4 rounded-2xl border border-white/80 bg-white/74 px-3.5 py-2.5 text-xs text-muted-foreground shadow-[0_8px_18px_rgba(15,23,42,0.05)] backdrop-blur-sm">
                 {isSafeDemoAppointment
-                  ? "La reserva quedará confirmada dentro de la demo. No se enviarán comunicaciones externas."
+                  ? "La reserva quedará confirmada dentro de la demo y podrás recibir la confirmación por correo."
                   : "Confirmación inmediata por correo y enlace privado para gestionar tu cita."}
               </div>
 

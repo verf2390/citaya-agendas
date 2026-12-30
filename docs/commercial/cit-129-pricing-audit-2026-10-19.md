@@ -3,7 +3,14 @@
 **Estado:** tarifario de CITAYA Agendas confirmado por el responsable el 19-10-2026. Precios web aún en análisis y pendientes de aprobación.
 **Alcance:** documentación; conserva el registro histórico de precios discrepantes y su corrección aprobada; no modifica directamente ningún precio, cotización, regla de negocio ni producción.
 
-## Tarifa de CITAYA Agendas confirmada — 19 de octubre de 2026 (prevalece sobre precios históricos)
+## Actualización comercial — 30 de diciembre de 2026 (vigente para nuevas propuestas)
+
+- Implementación de CITAYA Agendas: **$49.990 CLP + IVA**, pago único, tanto para Inicio como para Profesional. Sustituye el precio de $30.990 acordado el 19 de octubre.
+- Se conservan las mensualidades de $14.990 y $29.990 CLP + IVA, respectivamente.
+- DTE (boletas y facturas) continúa sujeto a habilitación y configuración; no se promete una emisión productiva no verificada.
+- No modifica cobros ni suscripciones activas. Se conserva la auditoría de octubre como registro histórico.
+
+## Tarifa histórica de CITAYA Agendas confirmada — 19 de octubre de 2026
 
 | Concepto | Precio neto en CLP | Impuestos | Confirmación |
 | --- | ---: | --- | --- |

@@ -4,6 +4,7 @@ import { registerHooks } from "node:module";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import test from "node:test";
+import sharp from "sharp";
 
 const TENANT_A = "11111111-1111-4111-8111-111111111111";
 const png = Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0]);
@@ -14,7 +15,7 @@ globalThis.__cit64CampaignUpload = {
   async requireHostTenantAdmin(req) {
     state.events.push("auth:start");
     await Promise.resolve();
-    assert.equal(new URL(req.url).hostname, "tenant-a.citaya.test");
+    assert.equal(req.headers.get("x-forwarded-host"), "tenant-a.citaya.test");
     state.events.push("auth:end");
     return state.access;
   },
@@ -44,6 +45,9 @@ registerHooks({
       "@/lib/api/requireTenantAdmin": "cit64-upload:auth",
     };
     if (mocks[specifier]) return { url: mocks[specifier], shortCircuit: true };
+    if (specifier === "@/lib/tenant") {
+      return nextResolve(pathToFileURL(resolve("lib/tenant.ts")).href, context);
+    }
     if (specifier.startsWith("@/")) {
       return { url: pathToFileURL(resolve(specifier.slice(2))).href, shortCircuit: true };
     }
@@ -64,7 +68,7 @@ const { POST } = await import(pathToFileURL(resolve("app/api/admin/campaigns/upl
 test.beforeEach(() => {
   state.events = [];
   state.uploads = [];
-  state.access = { ok: true, tenantId: TENANT_A };
+  state.access = { ok: true, tenantId: TENANT_A, tenantSlug: "tenant-a" };
   state.storageError = null;
 });
 
@@ -72,7 +76,11 @@ function request(file = new File([png], "image.png", { type: "image/png" }), ten
   const form = new FormData();
   if (file !== null) form.append("file", file);
   form.append("tenantSlug", tenantSlug);
-  const req = new Request("https://tenant-a.citaya.test/api/admin/campaigns/upload-media", { method: "POST", body: form });
+  const req = new Request("https://0.0.0.0:3000/api/admin/campaigns/upload-media", {
+    method: "POST",
+    headers: { "x-forwarded-host": "tenant-a.citaya.test" },
+    body: form,
+  });
   const parse = req.formData.bind(req);
   req.formData = async () => {
     state.events.push("multipart");
@@ -101,7 +109,13 @@ for (const status of [401, 403, 400, 500]) {
   });
 }
 
-test("CIT-64 upload awaits auth and ignores injected multipart tenantSlug for Storage and URL", async () => {
+test("CIT-64 upload uses the authorized tenant's public URL behind the reverse proxy", async (t) => {
+  const originalDomain = process.env.NEXT_PUBLIC_BASE_DOMAIN;
+  process.env.NEXT_PUBLIC_BASE_DOMAIN = "citaya.test";
+  t.after(() => {
+    if (originalDomain === undefined) delete process.env.NEXT_PUBLIC_BASE_DOMAIN;
+    else process.env.NEXT_PUBLIC_BASE_DOMAIN = originalDomain;
+  });
   const response = await POST(request());
   const body = await response.json();
   assert.equal(response.status, 200);
@@ -118,19 +132,48 @@ test("CIT-64 upload awaits auth and ignores injected multipart tenantSlug for St
   });
 });
 
-for (const kind of ["missing", "empty", "oversized", "invalid"]) {
+for (const [kind, error] of [
+  ["missing", "Selecciona un archivo para subir."],
+  ["empty", "El archivo está vacío."],
+  ["oversized", "El archivo supera el límite de 5 MB para imágenes y GIF o 25 MB para videos."],
+  ["invalid", "El archivo no coincide con su formato. Ábrelo y expórtalo de nuevo desde tu editor."],
+  ["extension", "La extensión del archivo no coincide con su formato. Vuelve a exportarlo con la extensión correcta."],
+]) {
   test(`CIT-64 upload rejects ${kind} file only after auth and never uploads`, async () => {
     const file = kind === "missing" ? null : new File(
-      [kind === "oversized" ? new Uint8Array(25 * 1024 * 1024 + 1) : kind === "empty" ? "" : "invalid magic"],
-      "image.png", { type: "image/png" },
+      [kind === "oversized" ? new Uint8Array(25 * 1024 * 1024 + 1) : kind === "empty" ? "" : kind === "extension" ? png : "invalid magic"],
+      kind === "extension" ? "image.jpg" : "image.png", { type: "image/png" },
     );
     const response = await POST(request(file));
     assert.equal(response.status, 400);
-    assert.deepEqual(await response.json(), { ok: false, error: "Archivo no permitido" });
-    assert.deepEqual(state.events, ["auth:start", "auth:end", "multipart", ...(kind === "invalid" ? ["bytes"] : [])]);
+    assert.deepEqual(await response.json(), { ok: false, error });
+    assert.deepEqual(state.events, ["auth:start", "auth:end", "multipart", ...(["invalid", "extension"].includes(kind) ? ["bytes"] : [])]);
     assert.equal(state.uploads.length, 0);
   });
 }
+
+test("campaign upload normalizes a valid PNG with text metadata and preserves its pixels", async () => {
+  const input = await sharp({
+    create: { width: 12, height: 8, channels: 4, background: { r: 23, g: 42, b: 88, alpha: 0.5 } },
+  }).png().withXmp('<x:xmpmeta xmlns:x="adobe:ns:meta/"><svg xmlns="http://www.w3.org/2000/svg"/></x:xmpmeta>').toBuffer();
+  assert.ok((await sharp(input).metadata()).xmp);
+  const response = await POST(request(new File([input], "banner.png", { type: "image/png" })));
+  assert.equal(response.status, 200);
+  const body = await response.json();
+  const stored = state.uploads[0].bytes;
+  assert.equal(body.size, stored.byteLength);
+  assert.equal(body.mimeType, "image/png");
+  assert.equal((await sharp(stored).metadata()).xmp, undefined);
+  assert.deepEqual(await sharp(stored).raw().toBuffer(), await sharp(input).raw().toBuffer());
+});
+
+test("campaign upload never stores a malformed PNG marked for normalization", async () => {
+  const damaged = Buffer.concat([Buffer.from(png), Buffer.from("<svg de ejemplo>")]);
+  const response = await POST(request(new File([damaged], "banner.png", { type: "image/png" })));
+  assert.equal(response.status, 400);
+  assert.match((await response.json()).error, /No se pudo leer la imagen PNG/);
+  assert.equal(state.uploads.length, 0);
+});
 
 test("CIT-64 upload Storage error returns generic message and logs only error name", async (t) => {
   const log = t.mock.method(console, "error", () => {});

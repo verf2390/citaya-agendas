@@ -7,6 +7,7 @@ import { DemoContainer, DemoShell } from "@/components/layouts/demo-shell";
 import { supabaseServer } from "@/lib/supabaseServer";
 import LeaveReviewModal from "@/components/tenant/LeaveReviewModal";
 import DemoQuoteCard from "./DemoQuoteCard";
+import { BOOKING_PRICES_CLP, formatBookingPriceCLP } from "@/lib/commercial/booking-prices";
 import { resolveTenantOperationalCapabilities } from "@/lib/tenant/operational-mode.mjs";
 
 const RESERVED = new Set(["app", "admin", "www", "n8n", "localhost"]);
@@ -112,15 +113,15 @@ function DemoLanding() {
               <div className="grid gap-6 lg:grid-cols-[minmax(0,1.15fr)_360px] lg:items-start">
                 <div className="min-w-0">
                   <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-slate-950 px-3 py-1 text-[11px] font-extrabold uppercase tracking-[0.16em] text-slate-100 shadow-[0_10px_30px_rgba(15,23,42,0.22)]">
-                    DEMO · Citaya Pro
+                    DEMO · CITAYA Agendas
                   </div>
 
                   <h1 className="mt-5 max-w-3xl text-4xl font-black tracking-[-0.04em] text-slate-950 sm:text-5xl lg:text-[4rem] lg:leading-[0.95]">
-                    Empieza a recibir reservas automáticas desde hoy
+                    Deja de agendar manualmente. Dedícate a atender a tus clientes.
                   </h1>
 
                   <p className="mt-4 text-lg font-semibold text-slate-700 sm:text-xl">
-                    Tus clientes eligen horario, tú solo atiendes
+                    Tus clientes reservan desde su celular. Tú solo revisas las citas de hoy.
                   </p>
 
                   <p className="mt-4 inline-flex items-center rounded-full bg-[linear-gradient(180deg,#ecfdf5,#d1fae5)] px-3 py-1 text-sm font-bold text-emerald-800 ring-1 ring-emerald-200 shadow-[inset_0_1px_0_rgba(255,255,255,0.9)]">
@@ -140,7 +141,7 @@ function DemoLanding() {
                       className="min-h-[56px] w-full px-7 py-4 text-base font-extrabold sm:w-auto"
                     >
                       <Link href="/reservar">
-                        Ver agenda funcionando en vivo
+                        Probar agenda en vivo
                       </Link>
                     </Button>
 
@@ -165,7 +166,7 @@ function DemoLanding() {
                       Sin compromiso • Sin pago • Demo interactiva
                     </p>
                     <p className="mt-1 text-sm text-slate-500">
-                      En menos de 1 minuto puedes ver cómo funciona
+                      Desde {formatBookingPriceCLP(BOOKING_PRICES_CLP.inicioMonthlyNet)} + IVA al mes. Implementación: {formatBookingPriceCLP(BOOKING_PRICES_CLP.implementationNet)} + IVA (pago único).
                     </p>
                   </SurfaceCard>
 
@@ -326,10 +327,11 @@ function DemoLanding() {
 }
 
 export default async function TenantHome({
-  params,
+  params: routeParams,
 }: {
-  params: { slug?: string };
+  params: Promise<{ slug: string }>;
 }) {
+  const params = await routeParams;
   const supabase = supabaseServer;
 
   const h = await headers();

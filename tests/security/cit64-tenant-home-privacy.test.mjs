@@ -5,6 +5,19 @@ import test from "node:test";
 import * as operational from "../../lib/tenant/operational-mode.mjs";
 
 const ts = createRequire(import.meta.url)("typescript");
+
+const bookingPricesModule = { exports: {} };
+const bookingPricesSource = readFileSync("lib/commercial/booking-prices.ts", "utf8");
+const bookingPricesCompiled = ts.transpileModule(bookingPricesSource, {
+  compilerOptions: {
+    module: ts.ModuleKind.CommonJS,
+    target: ts.ScriptTarget.ES2022,
+  },
+}).outputText;
+new Function("module", "exports", bookingPricesCompiled)(
+  bookingPricesModule, bookingPricesModule.exports
+);
+
 const source = readFileSync("app/tenants/[slug]/page.tsx", "utf8");
 const compiled = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX, esModuleInterop: true } }).outputText;
 async function renderTenant(flags) {
@@ -15,6 +28,7 @@ async function renderTenant(flags) {
     if (name === "react/jsx-runtime") return { jsx: (type, props) => ({ type, props }), jsxs: (type, props) => ({ type, props }), Fragment: "Fragment" };
     if (name === "next/headers") return { headers: async () => new Headers({ host: "tenant-a.citaya.online" }) };
     if (name === "@/lib/tenant/operational-mode.mjs") return operational;
+    if (name === "@/lib/commercial/booking-prices") return bookingPricesModule.exports;
     if (name === "@/lib/supabaseServer") return { supabaseServer: { from(table) {
       const query = { table, filters: [], select(columns) { this.columns = columns; return this; }, eq(key, value) { this.filters.push([key, value]); return this; }, single() { return this; }, order() { return this; }, limit() { return this; }, then(accept, reject) { queries.push(this); return Promise.resolve({ data: table === "tenants" ? tenant : [], error: null }).then(accept, reject); } };
       return query;

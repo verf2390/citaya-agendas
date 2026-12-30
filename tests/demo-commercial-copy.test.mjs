@@ -34,13 +34,17 @@ test("public demo does not present unverified active clients or testimonials", (
 test("approved agenda prices match demo and marketing copy", () => {
   assert.match(approvedPrices, /inicioMonthlyNet: 14990/);
   assert.match(approvedPrices, /profesionalMonthlyNet: 29990/);
-  assert.match(approvedPrices, /implementationNet: 30990/);
+  assert.match(approvedPrices, /implementationNet: 49990/);
   assert.match(quoteCard, /BOOKING_PRICES_CLP\.implementationNet/);
   assert.match(quoteCard, /value="inicio"/);
   assert.match(quoteCard, /value="profesional"/);
-  assert.match(quoteCard, /\$14\.990 \+ IVA/);
-  assert.match(quoteCard, /\$29\.990 \+ IVA/);
-  assert.match(quoteCard, /\$30\.990 \+ IVA/);
+  for (const key of ["inicioMonthlyNet", "profesionalMonthlyNet", "implementationNet"]) {
+    assert.match(quoteCard, new RegExp(`formatBookingPriceCLP\\(BOOKING_PRICES_CLP\\.${key}\\)`));
+  }
+  assert.match(quoteCard, /Implementación en ambos planes/);
+  assert.doesNotMatch(quoteCard, /30\.990|30990/);
+  assert.match(demoLanding, /Deja de agendar manualmente/);
+  assert.match(demoLanding, /formatBookingPriceCLP\(BOOKING_PRICES_CLP\.implementationNet\)/);
   assert.match(marketingPlans, /BOOKING_PRICES_CLP\.inicioMonthlyNet/);
   assert.match(marketingPlans, /BOOKING_PRICES_CLP\.profesionalMonthlyNet/);
   assert.doesNotMatch(quoteCard, /const BASE_MONTHLY = 29000|IMPLEMENTATION_PRICE = 49900|EXTRA_PER_PRO/);
@@ -56,8 +60,12 @@ test("demo copy distinguishes functional reservation flow from external communic
   assert.match(bookingPage, /Reserva en pocos pasos • confirmación al finalizar/);
   assert.match(
     bookingPage,
-    /La reserva quedará confirmada dentro de la demo\. No se enviarán comunicaciones externas\./,
+    /La reserva quedará confirmada dentro de la demo y podrás recibir la confirmación por correo\./,
   );
+  assert.match(bookingPage, /La confirmación de la reserva puede llegar al correo que indiques/);
+  assert.match(bookingPage, /No se realizarán pagos ni se emitirán documentos tributarios reales/);
+  assert.match(bookingPage, /un correo propio al que tengas acceso/);
+  assert.doesNotMatch(bookingPage, /No se enviarán comunicaciones externas/i);
 });
 
 test("demo subdomain uses generic Citaya metadata", () => {
