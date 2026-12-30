@@ -1,10 +1,10 @@
-// CIT-129: tarifas comerciales aprobadas para nuevas propuestas de CITAYA Agendas.
+// CIT-129: tarifas comerciales para nuevas propuestas de CITAYA Agendas (actualizadas 30/12/2026).
 // Valores netos en pesos chilenos. NO es el motor de cobro ni modifica suscripciones activas.
 // Revisar siempre habilitación de funciones por tenant antes de ofrecerlas.
 export const BOOKING_PRICES_CLP = {
   inicioMonthlyNet: 14990,
   profesionalMonthlyNet: 29990,
-  implementationNet: 30990,
+  implementationNet: 49990,
 } as const;
 
 export const BOOKING_DEMO_TERMS =
