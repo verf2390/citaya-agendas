@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { BOOKING_DEMO_TERMS, BOOKING_EXCLUSIONS, BOOKING_PRICES_CLP } from "@/lib/commercial/booking-prices";
+import { BOOKING_DEMO_TERMS, BOOKING_EXCLUSIONS, BOOKING_PRICES_CLP, formatBookingPriceCLP } from "@/lib/commercial/booking-prices";
 
 const BUSINESS_OPTIONS = [
   "Barbería",
@@ -107,8 +107,8 @@ export default function DemoQuoteCard() {
             onChange={(event) => setSelectedPlan(event.target.value as "inicio" | "profesional")}
             className="mt-2 h-[52px] w-full rounded-2xl border border-slate-200 bg-white px-4 text-sm text-slate-900"
           >
-            <option value="inicio">Inicio · $14.990 + IVA / mes</option>
-            <option value="profesional">Profesional · $29.990 + IVA / mes</option>
+            <option value="inicio">Inicio · {formatBookingPriceCLP(BOOKING_PRICES_CLP.inicioMonthlyNet)} + IVA / mes</option>
+            <option value="profesional">Profesional · {formatBookingPriceCLP(BOOKING_PRICES_CLP.profesionalMonthlyNet)} + IVA / mes</option>
           </select>
 
           <div className="mt-6 grid gap-4 sm:grid-cols-2">
@@ -146,9 +146,9 @@ export default function DemoQuoteCard() {
           </div>
 
           <div className="mt-4 rounded-2xl border border-slate-200 bg-white p-4 text-xs leading-relaxed text-slate-600">
-            <b>Tarifas de agenda:</b> Inicio <b>$14.990 + IVA/mes</b>, Profesional <b>$29.990 + IVA/mes</b>.
-            Implementación <b>$30.990 + IVA</b>, pago único. El Profesional contempla lista de espera y
-            DTE según habilitación y configuración. No se suman recargos automáticos por profesional sin cotización.
+            <b>Tarifas de agenda:</b> Inicio <b>{formatBookingPriceCLP(BOOKING_PRICES_CLP.inicioMonthlyNet)} + IVA/mes</b>, Profesional <b>{formatBookingPriceCLP(BOOKING_PRICES_CLP.profesionalMonthlyNet)} + IVA/mes</b>.
+            Implementación en ambos planes: <b>{formatBookingPriceCLP(BOOKING_PRICES_CLP.implementationNet)} + IVA</b>, pago único. El Profesional contempla lista de espera y
+            boletas y facturas electrónicas sujetas a habilitación tributaria y configuración. No se suman recargos automáticos por profesional sin cotización.
           </div>
         </div>
 
@@ -192,8 +192,8 @@ export default function DemoQuoteCard() {
                     </span>
                   ) : (
                     <span>
-                      Ideal para negocios que quieren partir rápido con reservas
-                      online y una atención más profesional.
+                      Ideal para negocios con clientes activos que quieren dejar de
+                      coordinar cada reserva manualmente.
                     </span>
                   )}
                 </div>
